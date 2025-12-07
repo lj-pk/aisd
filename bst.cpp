@@ -37,8 +37,10 @@ class BSTree {
 
 public:
     BSTree() : root(nullptr) {}
+
     ~BSTree() {
-        remove(root);
+        deleteSubtree(root);
+        root = nullptr;
     }
 
     Node* getRoot() { return root; }
@@ -51,70 +53,71 @@ public:
         if (!p) return;
 
         inorder(p->getLeft());
-        cout << p->getValue() << " ";
+        std::cout << p->getValue() << " ";
         inorder(p->getRight());
     }
 
-    // ====== MOCK BST OPERATIONS ======
-
+    // ==========================================
+    //  INSERT
+    // ==========================================
     void insert(int x) {
         Node* current = root;
         Node* parent = nullptr;
 
         while (current) {
             parent = current;
-            if (x <= current->getValue()) {
+            if (x < current->getValue())
                 current = current->getLeft();
-            } else {
+            else
                 current = current->getRight();
-            }
         }
 
         Node* node = new Node(x, nullptr, nullptr, parent);
-        if (parent) {
-            if (x <= parent->getValue()) {
-                parent->setLeft(node);
-            } else {
-                parent->setRight(node);
-            }
-        } else {
+
+        if (!parent)
             root = node;
-        }
+        else if (x < parent->getValue())
+            parent->setLeft(node);
+        else
+            parent->setRight(node);
     }
 
+    // ==========================================
+    //  SEARCH
+    // ==========================================
     Node* search(int x) {
         Node* current = root;
         while (current) {
-            if (x == current->getValue()) {
+            if (x == current->getValue())
                 return current;
-            } else if (x <= current->getValue()) {
+            else if (x < current->getValue())
                 current = current->getLeft();
-            } else {
+            else
                 current = current->getRight();
-            }
         }
         return nullptr;
     }
 
+    // ==========================================
+    //  MIN / MAX
+    // ==========================================
     Node* minimum(Node* p) {
         if (!p) return nullptr;
-
-        while (p->getLeft()) {
+        while (p->getLeft())
             p = p->getLeft();
-        }
-
         return p;
     }
 
     Node* maximum(Node* p) {
         if (!p) return nullptr;
-
-        while (p->getRight()) {
+        while (p->getRight())
             p = p->getRight();
-        }
         return p;
     }
 
+    // ==========================================
+    //  SUCCESSOR / PREDECESSOR
+    // ==========================================
     Node* successor(Node* p) {
         if (!p) return nullptr;
         if (p->getRight())
@@ -125,7 +128,6 @@ public:
             p = parent;
             parent = parent->getParent();
         }
-
         return parent;
     }
 
@@ -139,10 +141,12 @@ public:
             p = parent;
             parent = parent->getParent();
         }
-
         return parent;
     }
 
+    // ==========================================
+    //  DELETE SUBTREE
+    // ==========================================
     void deleteSubtree(Node *p) {
         if (!p) return;
         deleteSubtree(p->getLeft());
@@ -150,32 +154,60 @@ public:
         delete p;
     }
 
+    // ==========================================
+    //  REMOVE SINGLE NODE (by pointer)
+    // ==========================================
     void remove(Node* p) {
-        Node* parent = p->getParent();
-        if (parent) {
-            if (parent->getLeft() == p) {
-                parent->setLeft(nullptr);
-            } else {
-                parent->setRight(nullptr);
-            }
-        }
-        deleteSubtree(p);
-    }
-
-    void del(Node* p) {
         if (!p) return;
-        if (p->getLeft() && p->getRight()) {
 
+        Node* parent = p->getParent();
+
+        // case 1: leaf
+        if (!p->getLeft() && !p->getRight()) {
+            if (!parent)
+                root = nullptr;
+            else if (parent->getLeft() == p)
+                parent->setLeft(nullptr);
+            else
+                parent->setRight(nullptr);
+            delete p;
+            return;
         }
+
+        // case 2: one child
+        if (!p->getLeft() || !p->getRight()) {
+            Node* child = p->getLeft() ? p->getLeft() : p->getRight();
+            child->setParent(parent);
+
+            if (!parent)
+                root = child;
+            else if (parent->getLeft() == p)
+                parent->setLeft(child);
+            else
+                parent->setRight(child);
+
+            delete p;
+            return;
+        }
+
+        // case 3: two children → replace with successor
+        Node* succ = successor(p);
+        p->setValue(succ->getValue());
+        remove(succ);
     }
 
+    // alias required by your code
+    void del(Node* p) {
+        remove(p);
+    }
+
+    // ==========================================
+    //  HEIGHT
+    // ==========================================
     int height(Node* p) {
         if (!p) return -1;
-        if (p->getLeft() || p->getRight())
-            return 1 + std::max(height(p->getLeft()), height(p->getRight()));
-        return 0;
+        return 1 + std::max(height(p->getLeft()), height(p->getRight()));
     }
-
 };
 
 
